@@ -14,7 +14,7 @@
       repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 56px),
       repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 56px),
       linear-gradient(180deg,var(--navy),var(--navy2))}
-  #app{max-width:1280px;margin:0 auto;padding:10px 18px 12px}
+  #app{max-width:1280px;margin:0 auto;padding:8px 18px 10px}
   h1,h2,.serif{font-family:Georgia,'Times New Roman',serif}
   button{font:inherit;cursor:pointer}
   .btn{font-size:14.5px;border:2px solid var(--brass2);background:linear-gradient(180deg,#fdf6e3,#f0dcb2);color:var(--ink);
@@ -25,43 +25,47 @@
   .btn.on{background:linear-gradient(180deg,#2c9e7a,#1f7a5c);color:#fff;border-color:#14503c;box-shadow:0 2px 0 #14503c}
   .btn:disabled{opacity:.45;cursor:not-allowed} .btn small{font-weight:600;opacity:.75}
 
-  .masthead{display:flex;align-items:flex-end;gap:18px;color:var(--parch);padding:6px 4px 12px}
-  .compass{flex:0 0 auto;width:66px;height:66px;border-radius:50%;border:3px solid var(--gold);
+  .masthead{display:flex;align-items:flex-end;gap:16px;color:var(--parch);padding:2px 4px 9px}
+  .compass{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:3px solid var(--gold);
     background:radial-gradient(circle at 50% 42%,#2c4a6e,#16283f 72%);display:grid;place-items:center;
     box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 0 0 5px rgba(232,182,76,.18)}
-  .compass svg{width:56px;height:56px}
-  .masthead h1{margin:0;font-size:40px;letter-spacing:.5px;line-height:1.02;text-shadow:0 3px 14px rgba(0,0,0,.5)}
+  .compass svg{width:47px;height:47px}
+  .masthead h1{margin:0;font-size:33px;letter-spacing:.5px;line-height:1.02;text-shadow:0 3px 14px rgba(0,0,0,.5)}
   .masthead h1 em{color:var(--gold);font-style:normal}
-  .masthead p{margin:6px 0 0;color:#cdbd97;font-size:15.5px;max-width:760px;line-height:1.45}
+  .masthead p{margin:4px 0 0;color:#cdbd97;font-size:14px;max-width:800px;line-height:1.38}
   .mast-stats{margin-left:auto;text-align:right;color:var(--parch);flex:0 0 auto}
-  .mast-stats .big{font-family:Georgia,serif;font-size:34px;color:var(--gold);line-height:1}
+  .mast-stats .big{font-family:Georgia,serif;font-size:29px;color:var(--gold);line-height:1}
   .mast-stats .lbl{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#a99a76;margin-top:4px}
-  .title-grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+  .title-grid{display:grid;grid-template-columns:296px 1fr;gap:14px;align-items:start}
+  .mode-row{display:grid;gap:6px;margin-top:8px}
+  .mode-btn{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid #cbb27e;background:#fffaf0;border-radius:12px;padding:6px 11px;font-weight:700}
+  .mode-btn .ic{font-size:18px} .mode-btn small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+  .mode-btn:hover{filter:brightness(1.04)}
   .scroll-card{background:linear-gradient(180deg,var(--parch),var(--parch2));border:2px solid var(--brass);
-    border-radius:16px;padding:16px 18px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
-  .scroll-card h2{margin:0 0 8px;font-size:21px}
-  .scroll-card p{margin:0 0 10px;line-height:1.5;font-size:14.5px;color:#4a3f2c}
-  .diff-row{display:grid;gap:8px;margin:10px 0 12px}
-  .diff-btn{text-align:left;border:2px solid #cbb27e;background:#fffaf0;border-radius:12px;padding:9px 12px}
-  .diff-btn b{display:block;font-size:15px} .diff-btn span{font-size:12.5px;color:var(--muted)}
+    border-radius:16px;padding:12px 15px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  .scroll-card h2{margin:0 0 6px;font-size:20px}
+  .scroll-card p{margin:0 0 8px;line-height:1.5;font-size:14.5px;color:#4a3f2c}
+  .diff-row{display:grid;gap:7px;margin:8px 0 9px}
+  .diff-btn{text-align:left;border:2px solid #cbb27e;background:#fffaf0;border-radius:12px;padding:5px 11px}
+  .diff-btn b{display:block;font-size:14.5px} .diff-btn span{font-size:12.5px;color:var(--muted)}
   .diff-btn.sel{border-color:var(--brass2);background:linear-gradient(180deg,#fdf0cd,#f6dd9e)}
-  .how{font-size:13.5px;line-height:1.65;color:#4a3f2c}
+  .how{font-size:12.8px;line-height:1.55;color:#4a3f2c}
   .how kbd{background:#2c3e55;color:#ffe9c4;border-radius:5px;padding:1px 6px;font-family:inherit;font-size:12px;border-bottom:2px solid #0f1d30}
   .map-wrap{position:relative;background:linear-gradient(180deg,#f3e5c6,#e9d5ab);border:2px solid var(--brass);
-    border-radius:16px;padding:14px 16px 16px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
-  .map-wrap h2{margin:0 0 2px;font-size:22px}
-  .map-wrap .sub{color:var(--muted);font-size:13.5px;margin-bottom:12px}
+    border-radius:16px;padding:11px 14px 13px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  .map-wrap h2{margin:0 0 1px;font-size:20px}
+  .map-wrap .sub{color:var(--muted);font-size:13px;margin-bottom:9px}
   .route{position:absolute;inset:64px 30px 26px;border:3px dashed rgba(140,101,36,.4);
     border-radius:46% 54% 52% 48%/58% 44% 56% 42%;pointer-events:none}
-  .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;position:relative}
+  .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;position:relative}
   .level{position:relative;border:2px solid #b99b5e;border-radius:14px;overflow:hidden;background:#fffaf0;
     padding:0;text-align:left;box-shadow:0 6px 16px rgba(90,64,20,.28);transition:transform .12s,box-shadow .12s}
   .level:hover:not(:disabled){transform:translateY(-3px) rotate(-.4deg);box-shadow:0 12px 24px rgba(90,64,20,.36)}
-  .level .thumb{aspect-ratio:4/3;display:block} .level .thumb svg{width:100%;height:100%;display:block}
-  .level .meta{padding:8px 10px 9px}
+  .level .thumb{aspect-ratio:16/6.3;display:block} .level .thumb svg{width:100%;height:100%;display:block}
+  .level .meta{padding:5px 9px 6px}
   .level .plate{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--brass2);font-weight:800}
-  .level .name{font-family:Georgia,serif;font-weight:700;font-size:15.5px;line-height:1.15;margin:1px 0 3px}
-  .level .row{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted)}
+  .level .name{font-family:Georgia,serif;font-weight:700;font-size:13.8px;line-height:1.15;margin:1px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .level .row{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
   .stars{color:#d9a441;font-size:15px;letter-spacing:2px} .stars .off{color:#d8c9a4}
   .level.locked{filter:grayscale(.55) brightness(.92)}
   .level .lock{position:absolute;inset:0;display:grid;place-items:center;background:rgba(22,40,63,.34);
@@ -71,8 +75,8 @@
 
   #screen-game{display:none}
   .hud{display:flex;align-items:center;gap:12px;color:var(--parch);padding:2px 2px 10px;flex-wrap:wrap}
-  .hud .scene-title{font-family:Georgia,serif;font-size:27px;font-weight:700;line-height:1.05}
-  .hud .scene-sub{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#a99a76}
+  .hud .scene-title{font-family:Georgia,serif;font-size:25px;white-space:nowrap;font-weight:700;line-height:1.05}
+  .hud .scene-sub{font-size:11.5px;letter-spacing:1.4px;white-space:nowrap;text-transform:uppercase;color:#a99a76}
   .remain{margin-left:auto;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#fdf6e3,#f0dcb2);
     color:var(--ink);border:2px solid var(--brass2);border-radius:14px;padding:7px 16px 7px 12px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
   .remain .n{font-family:Georgia,serif;font-size:42px;font-weight:800;line-height:.95;color:var(--red);min-width:44px;text-align:center}
@@ -81,7 +85,7 @@
   .pip{width:15px;height:15px;border-radius:50%;border:2px solid var(--brass2);background:#fffaf0}
   .pip.found{background:var(--jade);border-color:#14503c;box-shadow:inset 0 0 0 2px #ffffff88}
   .stat{background:rgba(246,236,215,.1);border:1.5px solid rgba(232,182,76,.45);border-radius:12px;
-    padding:6px 13px;text-align:center;min-width:86px}
+    padding:6px 10px;text-align:center;min-width:78px}
   .stat .v{font-family:Georgia,serif;font-size:23px;font-weight:700;line-height:1.05;color:#ffe9c4}
   .stat .k{font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:#a99a76}
   .stat.warn .v{color:#ff9d8a}
@@ -94,7 +98,7 @@
   .board .cap{display:flex;justify-content:space-between;align-items:center;padding:7px 4px 2px;
     font-family:Georgia,serif;font-weight:700;font-size:15.5px}
   .board .cap span{font-family:"Segoe UI",system-ui,sans-serif;font-weight:600;font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
-  .marker{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:4px solid var(--jade);border-radius:50%;
+  .marker{position:absolute;z-index:4;width:64px;height:64px;margin:-32px 0 0 -32px;border:4px solid var(--jade);border-radius:50%;
     box-shadow:0 0 0 3px #ffffffcc,inset 0 0 0 3px #ffffff66,0 6px 16px rgba(0,0,0,.4);pointer-events:none;
     animation:pop .38s cubic-bezier(.2,1.6,.4,1)}
   .marker::after{content:"✓";position:absolute;right:-11px;top:-13px;width:27px;height:27px;border-radius:50%;
@@ -145,6 +149,19 @@
   .confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
   .confetti i{position:absolute;top:-16px;width:10px;height:15px;border-radius:2px;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(560px) rotate(680deg);opacity:.15}}
+  .flicker-overlay{position:absolute;inset:0;pointer-events:none;z-index:3}
+  .flicker-overlay svg{width:100%;height:100%;display:block}
+  .sheet.wide{max-width:920px;text-align:left}
+  .sheet.wide h2{text-align:center} .sheet.wide .sub{text-align:center}
+  .logbook{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0 16px}
+  .ach{display:flex;gap:9px;align-items:flex-start;background:#fffaf0;border:1.5px solid #dcc48e;border-radius:12px;padding:9px 10px}
+  .ach .ic{font-size:24px;line-height:1.1}
+  .ach b{display:block;font-size:13.5px;line-height:1.2}
+  .ach span{font-size:11.5px;color:var(--muted);line-height:1.3;display:block}
+  .ach.locked{filter:grayscale(.9);opacity:.55}
+  .ach .tick{margin-left:auto;color:var(--jade);font-weight:900}
+  .new-ach{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 2px}
+  .new-ach span{background:#fdf0cd;border:1.5px solid var(--brass);border-radius:999px;padding:4px 12px;font-weight:700;font-size:13.5px}
   #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   @media (max-width:900px){.title-grid{grid-template-columns:1fr}.levels{grid-template-columns:repeat(2,1fr)}
     .boards{grid-template-columns:1fr}.masthead h1{font-size:32px}.mast-stats{display:none}}
@@ -158,26 +175,29 @@
       <div>
         <h1>The Cartographer's <em>Twin Atlas</em></h1>
         <p>Every plate in this atlas was printed twice — and the second printing lies in exactly
-           <b>eight places</b>. Survey both pictures, ring every difference, and earn your stars across
-           <b>8 hand-drawn plates · 64 differences</b>.</p>
+           <b>nine places</b>. Survey both pictures, ring every difference, and earn your stars across
+           <b>12 hand-drawn plates · 108 differences · 24 achievements</b>.</p>
       </div>
-      <div class="mast-stats"><div class="big" id="total-stars">0 / 24</div><div class="lbl">Atlas stars</div>
-        <div class="big" id="total-found" style="font-size:22px;margin-top:8px">0 / 64</div><div class="lbl">Differences charted</div></div>
+      <div class="mast-stats"><div class="big" id="total-stars">0 / 36</div><div class="lbl">Atlas stars</div>
+        <div class="big" id="total-found" style="font-size:22px;margin-top:8px">0 / 108</div><div class="lbl">Differences charted</div></div>
     </div>
     <div class="title-grid">
       <div class="scroll-card">
         <h2>Choose your survey</h2>
         <div class="diff-row" id="diff-row"></div>
-        <p class="how">Click <b>either picture</b> to ring a difference — markers appear on both plates.<br>
-          <kbd>←↑↓→</kbd> move the survey crosshair · <kbd>Enter</kbd> mark ·
-          <kbd>H</kbd> hint · <kbd>M</kbd> magnifier · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>F</kbd> photo mode</p>
-        <p class="how">Wrong marks cost time on timed surveys. Hints pulse a quadrant.
-          Beat the gold par time for a medal — and mind the streak bonus.</p>
-        <button class="btn primary" id="btn-continue" style="width:100%;padding:12px">Open the atlas →</button>
+        <p class="how">Click <b>either picture</b> to ring a difference. Chain finds for
+          <b>combo ×3</b>; a miss breaks it. <kbd>←↑↓→</kbd> crosshair · <kbd>Enter</kbd> mark ·
+          <kbd>H</kbd> hint · <kbd>M</kbd> magnifier · hold <kbd>G</kbd> flicker</p>
+        <button class="btn primary" id="btn-continue" style="width:100%;padding:9px;font-size:14px">Open the atlas →</button>
+        <div class="mode-row">
+          <button class="mode-btn" id="btn-daily"><span class="ic">📅</span><span>Daily Plate<small id="daily-sub">today's date-seeded plate</small></span></button>
+          <button class="mode-btn" id="btn-marathon"><span class="ic">🏃</span><span>Atlas Marathon<small>all 12 plates, one running score</small></span></button>
+          <button class="mode-btn" id="btn-logbook"><span class="ic">📜</span><span>Surveyor's Logbook<small id="logbook-sub">0 / 24 achievements</small></span></button>
+        </div>
       </div>
       <div class="map-wrap">
-        <h2>The eight plates</h2>
-        <div class="sub">Follow the dashed route — each plate unlocks the next. Click a plate to survey it.</div>
+        <h2>The twelve plates</h2>
+        <div class="sub">Follow the dashed route — each plate unlocks the next. Nine lies hide in every twin.</div>
         <div class="route"></div>
         <div class="levels" id="levels"></div>
       </div>
@@ -189,20 +209,21 @@
       <div><div class="scene-title" id="hud-title">Harbor at Dawn</div><div class="scene-sub" id="hud-sub">Plate I</div></div>
       <div class="stat" id="stat-time"><div class="v" id="hud-time">0:00</div><div class="k" id="hud-time-k">Time</div></div>
       <div class="stat"><div class="v" id="hud-score">0</div><div class="k">Score</div></div>
-      <div class="stat"><div class="v" id="hud-streak">×0</div><div class="k">Streak</div></div>
+      <div class="stat"><div class="v" id="hud-streak">×0</div><div class="k">Combo chain</div></div>
       <div class="stat"><div class="v" id="hud-miss">0</div><div class="k">Mistakes</div></div>
-      <div class="remain"><div class="n" id="hud-remain">8</div>
+      <div class="remain"><div class="n" id="hud-remain">9</div>
         <div><div class="t">differences<br>still to find</div><div class="pips" id="hud-pips"></div></div></div>
     </div>
     <div class="boards" id="boards">
       <div class="board"><div class="panel" id="panel-a"></div>
         <div class="cap"><span id="cap-a">Original plate</span><span>click to mark</span></div></div>
       <div class="board"><div class="panel" id="panel-b"></div>
-        <div class="cap"><span id="cap-b">The twin</span><span>8 lies hidden</span></div></div>
+        <div class="cap"><span id="cap-b">The twin</span><span>9 lies hidden</span></div></div>
     </div>
     <div class="controls">
       <button class="btn" id="btn-hint">✦ Hint <small id="hint-count"></small></button>
       <button class="btn" id="btn-lens">🔍 Magnifier <small>M</small></button>
+      <button class="btn" id="btn-flicker">👀 Flicker <small>hold G</small></button>
       <button class="btn" id="btn-pause">⏸ Pause</button>
       <button class="btn" id="btn-restart">↺ Restart</button>
       <button class="btn" id="btn-photo">▣ Photo</button>
@@ -213,7 +234,7 @@
     </div>
     <div id="toast" role="status"></div>
     <div class="keys"><kbd>←↑↓→</kbd>/<kbd>WASD</kbd> crosshair · <kbd>Enter</kbd> mark · <kbd>H</kbd> hint ·
-      <kbd>M</kbd> magnifier · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>R</kbd> restart · <kbd>F</kbd> photo mode ·
+      <kbd>M</kbd> magnifier · hold <kbd>G</kbd> flicker-compare · <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>R</kbd> restart · <kbd>F</kbd> photo ·
       gold par <b id="hud-par">1:15</b> · <span id="hud-diff"></span></div>
   </section>
 </div>
@@ -225,11 +246,21 @@
   <p class="sub" id="win-sub"></p>
   <div class="win-stars" id="win-stars"></div>
   <div class="stat-grid" id="win-stats"></div>
+  <div class="new-ach" id="win-ach"></div>
   <div class="row">
     <button class="btn" id="btn-win-map">☰ Atlas map</button>
     <button class="btn" id="btn-win-again">↺ Survey again</button>
+    <button class="btn" id="btn-win-logbook">📜 Logbook</button>
     <button class="btn primary" id="btn-win-next">Next plate →</button>
   </div>
+</div></div>
+
+<div class="overlay" id="overlay-logbook"><div class="sheet wide">
+  <div class="medal" style="text-align:center">📜</div>
+  <h2>Surveyor's Logbook</h2>
+  <p class="sub" id="logbook-head">0 of 24 achievements earned</p>
+  <div class="logbook" id="logbook-grid"></div>
+  <div class="row"><button class="btn primary" id="btn-logbook-close">Back to the atlas →</button></div>
 </div></div>
 
 <div class="overlay" id="overlay-pause"><div class="sheet">
