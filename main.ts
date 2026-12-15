@@ -1,4 +1,10 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
+// The Cartographer's Twin Atlas — a spot-the-difference game of eight hand-drawn SVG plates,
+// each printed twice with exactly eight lies in the twin (64 differences in all): colour,
+// missing, added, moved, resized, pattern, count and altered-sign changes. Survey both plates
+// side by side, ring every lie on either panel, and beat the par clock for gold, silver or
+// bronze across three difficulties, with quadrant hints, a brass magnifier, streak scoring,
+// an atlas-map level select with stars and unlocks, keyboard play and WebAudio sound.
+// Entry program (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
@@ -18,6 +24,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
+
+const ENTRY_TITLE = "The Cartographer's Twin Atlas";
+const ENTRY_PLATES = 8;
+const ENTRY_DIFFERENCES = 64;
+console.log(`${ENTRY_TITLE}: ${ENTRY_PLATES} plates, ${ENTRY_DIFFERENCES} differences to ring`);
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
