@@ -1,9 +1,13 @@
 // The Cartographer's Twin Atlas — UI controller.
-// Screens: atlas map (title + level select) -> survey (twin plates) -> win sheet.
+// Screens: atlas map (title + level select) -> survey (twin plates) -> win sheet,
+// plus the surveyor's logbook (24 achievements). Five ways to play: three survey
+// difficulties, the date-seeded Daily Plate and the 12-plate Atlas Marathon.
+// Hold G (or the Flicker button) to flicker-compare the twin over the original;
+// consecutive finds build a combo chain that multiplies points up to x3.
 // ?shot=title|play|market|win stages a deterministic frame for screenshots;
 // ?seed=N flips which side the twin is printed on (seeded plate variant).
 import { SCENES, plateSVG, TOTAL_DIFFS } from './scenes.js';
-import { DIFFICULTIES, Round, formatTime, isUnlocked, totalStars } from './logic.js';
+import { ACHIEVEMENTS, DIFFICULTIES, Round, comboMultiplier, dailyPlateIndex, formatTime, isUnlocked, newlyUnlocked, todayKey, totalStars } from './logic.js';
 import { sfx, setMuted, toggleAmbient } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,8 +16,15 @@ const shot = params.get('shot');
 const seed = Number.parseInt(params.get('seed') ?? '1', 10) || 1;
 const SAVE_KEY = 'twin-atlas.save.v1';
 
-let save = { progress: {}, difficulty: 'timed', muted: false, ambient: false };
-try { save = { ...save, ...JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}') }; } catch { /* fresh atlas */ }
+let save = {
+  progress: {}, difficulty: 'timed', muted: false, ambient: false,
+  achievements: {}, dailyDone: null,
+  stats: { wins: 0, flawlessWins: 0, noHintWins: 0, expertWins: 0, dailyWins: 0, marathonWins: 0, flickerUses: 0, bestCombo: 0, goldMedals: 0 },
+};
+try {
+  const stored = JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? '{}');
+  save = { ...save, ...stored, stats: { ...save.stats, ...(stored.stats ?? {}) }, achievements: stored.achievements ?? {} };
+} catch { /* fresh atlas */ }
 function persist() { try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* private mode */ } }
 setMuted(!!save.muted);
 
@@ -23,17 +34,59 @@ let lensOn = false;
 let cross = { x: 400, y: 300, visible: false };
 let raf = null; let lastT = 0;
 let hintTimer = null;
+let playMode = 'plate'; // 'plate' | 'daily' | 'marathon'
+let marathonScore = 0;
+let flickerTimer = null;
 
 const panels = [$('panel-a'), $('panel-b')];
 function announce(msg) { $('status').textContent = msg; }
 function toast(html) { $('toast').innerHTML = html; }
 
+/* ---------------- achievements logbook ---------------- */
+function metrics() {
+  const prog = Object.values(save.progress);
+  return {
+    totalFound: prog.reduce((n, p) => n + (p?.found ?? 0), 0),
+    platesDone: prog.filter((p) => (p?.stars ?? 0) > 0).length,
+    totalStars: totalStars(save.progress),
+    goldMedals: save.stats.goldMedals ?? 0,
+    bestCombo: save.stats.bestCombo ?? 0,
+    flawlessWins: save.stats.flawlessWins ?? 0,
+    noHintWins: save.stats.noHintWins ?? 0,
+    expertWins: save.stats.expertWins ?? 0,
+    dailyWins: save.stats.dailyWins ?? 0,
+    flickerUses: save.stats.flickerUses ?? 0,
+    marathonWins: save.stats.marathonWins ?? 0,
+    wins: save.stats.wins ?? 0,
+  };
+}
+function checkAchievements() {
+  const fresh = newlyUnlocked(metrics(), save.achievements);
+  fresh.forEach((id) => { save.achievements[id] = todayKey(); });
+  if (fresh.length) persist();
+  return fresh.map((id) => ACHIEVEMENTS.find((a) => a.id === id));
+}
+function renderLogbook() {
+  const m = metrics();
+  const earned = ACHIEVEMENTS.filter((a) => save.achievements[a.id]).length;
+  $('logbook-head').textContent = `${earned} of ${ACHIEVEMENTS.length} achievements earned · ${m.totalFound} / ${TOTAL_DIFFS} differences charted · best combo chain ×${m.bestCombo}`;
+  $('logbook-sub').textContent = `${earned} / ${ACHIEVEMENTS.length} achievements`;
+  $('logbook-grid').innerHTML = ACHIEVEMENTS.map((a) => {
+    const got = !!save.achievements[a.id];
+    const prog = Math.min(m[a.metric] ?? 0, a.goal);
+    return `<div class="ach ${got ? '' : 'locked'}"><span class="ic">${a.icon}</span>
+      <span><b>${a.name}</b><span>${a.desc} · ${prog}/${a.goal}</span></span>
+      ${got ? '<span class="tick">✓</span>' : ''}</div>`;
+  }).join('');
+}
+function openLogbook() { renderLogbook(); $('overlay-logbook').classList.add('show'); }
+function closeLogbook() { $('overlay-logbook').classList.remove('show'); }
+
 /* ---------------- atlas map ---------------- */
 function renderDiffRow() {
   $('diff-row').innerHTML = Object.values(DIFFICULTIES).map((d) => `
     <button class="diff-btn ${save.difficulty === d.id ? 'sel' : ''}" data-diff="${d.id}">
-      <b>${d.name}</b><span>${d.timeLimit ? `${formatTime(d.timeLimit)} on the clock · miss +${d.missPenalty}s` : 'no clock, no penalties'} ·
-      ${d.hints} hints · score ×${d.scoreMul}</span></button>`).join('');
+      <b>${d.name}</b><span>${d.timeLimit ? `${formatTime(d.timeLimit)} clock · miss +${d.missPenalty}s` : 'no clock · no penalties'} · ${d.hints} hints · ×${d.scoreMul}</span></button>`).join('');
   $('diff-row').querySelectorAll('[data-diff]').forEach((b) => b.addEventListener('click', () => {
     save.difficulty = b.dataset.diff; persist(); renderDiffRow(); sfx('click');
   }));
@@ -43,7 +96,7 @@ function starRow(n) {
 }
 function renderMap() {
   const charted = Object.values(save.progress).reduce((n, p) => n + (p?.found ?? 0), 0);
-  $('total-stars').textContent = `${totalStars(save.progress)} / 24`;
+  $('total-stars').textContent = `${totalStars(save.progress)} / ${SCENES.length * 3}`;
   $('total-found').textContent = `${charted} / ${TOTAL_DIFFS}`;
   $('levels').innerHTML = SCENES.map((s, i) => {
     const unlocked = isUnlocked(i, save.progress);
@@ -55,17 +108,20 @@ function renderMap() {
       ${unlocked ? '' : '<span class="lock">🔒 Locked</span>'}
       <span class="meta"><span class="plate">${s.place}</span>
       <span class="name" style="display:block">${s.title}</span>
-      <span class="row">${starRow(prog.stars ?? 0)}<span>8 diffs · gold ${formatTime(s.par)}${prog.best ? ` · best ${formatTime(prog.best)}` : ''}</span></span></span>
+      <span class="row">${starRow(prog.stars ?? 0)}<span>9 diffs · gold ${formatTime(s.par)}${prog.best ? ` · best ${formatTime(prog.best)}` : ''}</span></span></span>
     </button>`;
   }).join('');
   $('levels').querySelectorAll('[data-level]').forEach((b) =>
     b.addEventListener('click', () => startRound(Number(b.dataset.level))));
   const next = SCENES.findIndex((s, i) => isUnlocked(i, save.progress) && !(save.progress[i]?.stars > 0));
-  $('btn-continue').textContent = next === -1 ? 'Re-survey the atlas →' : `Survey plate ${next + 1}: ${SCENES[next].title} →`;
+  $('btn-continue').textContent = next === -1 ? 'Re-survey the atlas →' : `Plate ${next + 1}: ${SCENES[next].title} →`;
   $('btn-continue').onclick = () => startRound(next === -1 ? 0 : next);
+  const dailyIdx = dailyPlateIndex(todayKey(), SCENES.length);
+  $('daily-sub').textContent = `today: ${SCENES[dailyIdx].title}${save.dailyDone === todayKey() ? ' · done ✓' : ''} · 9 lies`;
+  renderLogbook();
 }
 function showTitle() {
-  stopClock();
+  stopClock(); stopFlicker(); playMode = 'plate';
   $('screen-game').style.display = 'none';
   $('screen-title').style.display = 'block';
   $('overlay-win').classList.remove('show');
@@ -81,7 +137,8 @@ function variantFor(panelIdx) {
   const twinSide = round.swapped ? 0 : 1;
   return panelIdx === twinSide ? 1 : 0;
 }
-function startRound(index, staged = null) {
+function startRound(index, staged = null, mode = 'plate') {
+  playMode = mode;
   sceneIndex = index;
   const scene = SCENES[index];
   round = new Round(scene, save.difficulty, seed + index);
@@ -91,7 +148,8 @@ function startRound(index, staged = null) {
   $('overlay-win').classList.remove('show');
   $('overlay-pause').classList.remove('show');
   $('hud-title').textContent = scene.title;
-  $('hud-sub').textContent = `${scene.place} · ${round.difficulty.name}${round.swapped ? ' · twin printed left' : ''}`;
+  const modeTag = mode === 'daily' ? ' · 📅 Daily Plate' : mode === 'marathon' ? ` · 🏃 Marathon ${index + 1}/12 · running ${marathonScore.toLocaleString()}` : '';
+  $('hud-sub').textContent = `${scene.place} · ${round.difficulty.name}${round.swapped ? ' · twin printed left' : ''}${modeTag}`;
   $('hud-par').textContent = formatTime(scene.par);
   $('hud-diff').textContent = `${round.difficulty.hints} hints · miss ${round.difficulty.missPenalty ? `+${round.difficulty.missPenalty}s` : 'free'}`;
   $('cap-a').textContent = variantFor(0) ? 'The twin' : 'Original plate';
@@ -101,10 +159,10 @@ function startRound(index, staged = null) {
       + '<div class="crosshair"><i></i></div>';
   });
   cross = { x: 400, y: 300, visible: false };
-  setLens(false);
-  toast(`Survey the plates — <b>8 differences</b> hide between them.`);
+  setLens(false); stopFlicker();
+  toast(`Survey the plates — <b>9 differences</b> hide between them. Chain finds for combo points!`);
   refreshHUD(); drawMarkers(); updateCrosshair();
-  announce(`${scene.title}. Eight differences to find.`);
+  announce(`${scene.title}. Nine differences to find.`);
   startClock();
 }
 function refreshHUD() {
@@ -113,7 +171,7 @@ function refreshHUD() {
   $('hud-pips').innerHTML = round.scene.diffs.map((d, i) =>
     `<span class="pip ${round.found.has(i) ? 'found' : ''}"></span>`).join('');
   $('hud-score').textContent = round.score.toLocaleString();
-  $('hud-streak').textContent = `×${round.streak}`;
+  $('hud-streak').textContent = round.streak > 1 ? `×${round.streak} · ${comboMultiplier(round.streak)}×pts` : `×${round.streak}`;
   $('hud-miss').textContent = round.mistakes;
   $('hint-count').textContent = `(${round.hintsLeft} left)`;
   $('btn-hint').disabled = round.hintsLeft <= 0 || round.state !== 'playing';
@@ -142,7 +200,7 @@ function markAt(x, y, panelIdx) {
     const d = round.scene.diffs[res.index];
     drawMarkers(); clearHint();
     sfx('found', round.streak);
-    toast(`✓ <b>+${res.points}</b> — ${d.label}. <b>${round.remaining} to go.</b>`);
+    toast(`✓ <b>+${res.points}</b>${res.combo > 1 ? ` <b>🔥 combo ×${res.combo} (${res.multiplier}× pts)</b>` : ''} — ${d.label}. <b>${round.remaining} to go.</b>`);
     announce(`Found: ${d.label}. ${round.remaining} remaining.`);
     if (round.state === 'won') finishRound(true);
   } else if (res.result === 'miss') {
@@ -207,6 +265,39 @@ function moveLens(panel, panelIdx, ev) {
   lens.style.position = 'absolute';
 }
 
+/* flicker-compare: hold G / the Flicker button and the twin flashes over the
+   original plate, so changed details blink against their surroundings. */
+function startFlicker() {
+  if (!round || round.state !== 'playing' || flickerTimer) return;
+  const originalIdx = round.swapped ? 1 : 0;
+  const panel = panels[originalIdx];
+  let overlay = panel.querySelector('.flicker-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.className = 'flicker-overlay';
+    overlay.innerHTML = plateSVG(round.scene, 1, 'flicker-');
+    panel.appendChild(overlay);
+  }
+  overlay.style.display = 'block';
+  let on = true;
+  overlay.style.opacity = '1';
+  flickerTimer = setInterval(() => { on = !on; overlay.style.opacity = on ? '1' : '0'; }, 300);
+  $('btn-flicker').classList.add('on');
+  round.flickerUses += 1;
+  save.stats.flickerUses = (save.stats.flickerUses ?? 0) + 1;
+  persist();
+  toast('👀 <b>Flicker-compare</b> — the twin blinks over the original. Release to stop.');
+}
+function stopFlicker() {
+  if (flickerTimer) { clearInterval(flickerTimer); flickerTimer = null; }
+  panels.forEach((panel) => {
+    const overlay = panel.querySelector('.flicker-overlay');
+    if (overlay) overlay.style.display = 'none';
+  });
+  const btn = $('btn-flicker');
+  if (btn) btn.classList.remove('on');
+}
+
 /* hints */
 function clearHint() {
   panels.forEach((p) => p.querySelectorAll('.hint-quad').forEach((el) => el.remove()));
@@ -248,16 +339,33 @@ function stopClock() { if (raf) cancelAnimationFrame(raf); raf = null; }
 
 function finishRound(won) {
   const s = round.summary();
+  stopFlicker();
+  let freshAchievements = [];
   if (won) {
     sfx('win');
     const prev = save.progress[sceneIndex] ?? {};
     save.progress[sceneIndex] = {
       stars: Math.max(prev.stars ?? 0, s.stars),
       best: prev.best ? Math.min(prev.best, s.clock) : s.clock,
-      found: 8,
+      found: round.scene.diffs.length,
       bestScore: Math.max(prev.bestScore ?? 0, s.score),
     };
+    save.stats.wins = (save.stats.wins ?? 0) + 1;
+    if (s.mistakes === 0) save.stats.flawlessWins = (save.stats.flawlessWins ?? 0) + 1;
+    if (s.hintsUsed === 0) save.stats.noHintWins = (save.stats.noHintWins ?? 0) + 1;
+    if (round.difficulty.id === 'expert') save.stats.expertWins = (save.stats.expertWins ?? 0) + 1;
+    if (s.medal === 'gold') save.stats.goldMedals = (save.stats.goldMedals ?? 0) + 1;
+    save.stats.bestCombo = Math.max(save.stats.bestCombo ?? 0, s.bestCombo);
+    if (playMode === 'daily' && save.dailyDone !== todayKey()) {
+      save.dailyDone = todayKey();
+      save.stats.dailyWins = (save.stats.dailyWins ?? 0) + 1;
+    }
+    if (playMode === 'marathon') {
+      marathonScore += s.score;
+      if (sceneIndex === SCENES.length - 1) save.stats.marathonWins = (save.stats.marathonWins ?? 0) + 1;
+    }
     persist();
+    freshAchievements = checkAchievements();
   } else sfx('lose');
   const medalIcon = { gold: '🥇', silver: '🥈', bronze: '🥉', none: '🧭' }[s.medal];
   $('win-medal').textContent = won ? medalIcon : '⏳';
@@ -265,15 +373,18 @@ function finishRound(won) {
     ? (s.medal === 'gold' ? 'Gold survey!' : s.medal === 'silver' ? 'Silver survey!' : 'Plate charted!')
     : 'The light has gone…';
   $('win-sub').textContent = won
-    ? `${round.scene.title} — all 8 differences charted in ${formatTime(s.clock)} (gold par ${formatTime(round.scene.par)}).`
+    ? `${round.scene.title} — all 9 differences charted in ${formatTime(s.clock)} (gold par ${formatTime(round.scene.par)}).${playMode === 'marathon' ? ` Marathon running score: ${marathonScore.toLocaleString()}.` : ''}${playMode === 'daily' ? ' Daily Plate complete!' : ''}`
     : `${round.scene.title} — ${s.remaining} difference${s.remaining === 1 ? '' : 's'} stayed hidden. The atlas forgives; survey again.`;
   $('win-stars').innerHTML = won ? `${'★'.repeat(s.stars)}<span class="off">${'★'.repeat(3 - s.stars)}</span>` : '';
   $('win-stats').innerHTML = [
-    [s.score.toLocaleString(), 'Score'], [formatTime(s.clock), 'Time'], [`${s.found} / 8`, 'Found'],
-    [s.mistakes, 'Mistakes'], [`×${s.bestStreak}`, 'Best streak'], [s.hintsUsed, 'Hints used'],
+    [s.score.toLocaleString(), 'Score'], [formatTime(s.clock), 'Time'], [`${s.found} / 9`, 'Found'],
+    [s.mistakes, 'Mistakes'], [`×${s.bestCombo}`, 'Best combo'], [s.hintsUsed, 'Hints used'],
   ].map(([v, k]) => `<div><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
   $('btn-win-next').style.display = won && sceneIndex < SCENES.length - 1 ? '' : 'none';
-  $('btn-win-next').textContent = sceneIndex < SCENES.length - 1 ? `Next plate: ${SCENES[sceneIndex + 1].title} →` : '';
+  $('btn-win-next').textContent = sceneIndex < SCENES.length - 1
+    ? (playMode === 'marathon' ? `🏃 Marathon leg ${sceneIndex + 2}/12: ${SCENES[sceneIndex + 1].title} →` : `Next plate: ${SCENES[sceneIndex + 1].title} →`) : '';
+  $('win-ach').innerHTML = freshAchievements.length
+    ? freshAchievements.map((a) => `<span>${a.icon} Achievement: ${a.name}</span>`).join('') : '';
   $('confetti').innerHTML = won ? Array.from({ length: 46 }, (_, i) => {
     const cols = ['#e8b64c', '#c8433c', '#1f8a6d', '#2c7a8c', '#e88bb0'];
     return `<i style="left:${(i * 37) % 100}%;background:${cols[i % cols.length]};animation-duration:${1.6 + (i % 7) * 0.28}s;animation-delay:${(i % 9) * 0.09}s"></i>`;
@@ -305,7 +416,14 @@ $('btn-resume').addEventListener('click', resumeGame);
 $('btn-pause-map').addEventListener('click', showTitle);
 $('btn-win-map').addEventListener('click', showTitle);
 $('btn-win-again').addEventListener('click', () => startRound(sceneIndex));
-$('btn-win-next').addEventListener('click', () => startRound(Math.min(SCENES.length - 1, sceneIndex + 1)));
+$('btn-win-next').addEventListener('click', () => startRound(Math.min(SCENES.length - 1, sceneIndex + 1), null, playMode === 'marathon' ? 'marathon' : 'plate'));
+$('btn-daily').addEventListener('click', () => startRound(dailyPlateIndex(todayKey(), SCENES.length), null, 'daily'));
+$('btn-marathon').addEventListener('click', () => { marathonScore = 0; startRound(0, null, 'marathon'); });
+$('btn-logbook').addEventListener('click', openLogbook);
+$('btn-win-logbook').addEventListener('click', openLogbook);
+$('btn-logbook-close').addEventListener('click', closeLogbook);
+$('btn-flicker').addEventListener('pointerdown', (ev) => { ev.preventDefault(); startFlicker(); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => $('btn-flicker').addEventListener(t, stopFlicker));
 $('btn-mute').addEventListener('click', () => {
   save.muted = !save.muted; setMuted(save.muted); persist();
   $('btn-mute').textContent = save.muted ? '🔇 Muted' : '🔊 Sound';
@@ -324,6 +442,7 @@ function resumeGame() {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
+document.addEventListener('keyup', (ev) => { if (ev.key.toLowerCase() === 'g') stopFlicker(); });
 document.addEventListener('keydown', (ev) => {
   const inGame = $('screen-game').style.display !== 'none';
   if (!inGame || !round) return;
@@ -336,6 +455,7 @@ document.addEventListener('keydown', (ev) => {
   else if (k === 'arrowdown' || k === 's') { cross.y = Math.min(600, cross.y + step); cross.visible = true; }
   else if (k === 'enter' || k === ' ') { cross.visible = true; markAt(cross.x, cross.y, 0); }
   else if (k === 'h') useHint();
+  else if (k === 'g') { if (!ev.repeat) startFlicker(); }
   else if (k === 'm') setLens(!lensOn);
   else if (k === 'p' || k === 'escape') { round.state === 'paused' ? resumeGame() : pauseGame(); }
   else if (k === 'r') startRound(sceneIndex);
@@ -345,22 +465,37 @@ document.addEventListener('keydown', (ev) => {
 
 /* ---------------- screenshot staging ---------------- */
 const plateParam = Number.parseInt(params.get('plate') ?? '', 10);
+function stageSave() {
+  // A well-travelled atlas: eleven plates charted, plate XII open, logbook well filled.
+  const stars = [3, 3, 3, 3, 2, 3, 2, 3, 2, 3, 2];
+  save.progress = {};
+  stars.forEach((st, i) => { save.progress[i] = { stars: st, best: 62 + i * 7, found: 9 }; });
+  save.stats = { wins: 14, flawlessWins: 3, noHintWins: 6, expertWins: 2, dailyWins: 3, marathonWins: 0, flickerUses: 17, bestCombo: 7, goldMedals: 5 };
+  save.achievements = {};
+  checkAchievements();
+  save.difficulty = 'timed';
+}
 function stageShot(name) {
   if (name === 'title') {
-    save.progress = { 0: { stars: 3, best: 68, found: 8 }, 1: { stars: 2, best: 121, found: 8 }, 2: { stars: 1, best: 188, found: 8 } };
-    save.difficulty = 'timed';
+    stageSave();
     showTitle();
   } else if (name === 'play') {
+    // Mid-hunt on the new Lighthouse Festival plate: 3 ringed, combo chain x3,
+    // flicker-compare flashing the twin over the original.
     save.difficulty = 'timed';
-    startRound(Number.isInteger(plateParam) ? Math.min(7, Math.max(0, plateParam)) : 0);
+    startRound(Number.isInteger(plateParam) ? Math.min(11, Math.max(0, plateParam)) : 8);
     [0, 2, 6].forEach((i) => { const d = round.scene.diffs[i]; round.mark(d.x, d.y); });
-    round.elapsed = 84; round.mistakes = 1; round.penalty = 5;
+    round.elapsed = 74; round.mistakes = 0; round.penalty = 0;
     drawMarkers(); refreshHUD();
-    toast(`✓ <b>+150</b> — ${round.scene.diffs[6].label}. <b>5 to go.</b>`);
+    startFlicker();
+    const overlay = panels[round.swapped ? 1 : 0].querySelector('.flicker-overlay');
+    if (overlay) overlay.style.opacity = '0.55'; // frozen mid-blink for the camera
+    clearInterval(flickerTimer); flickerTimer = null;
+    toast(`✓ <b>🔥 combo ×3 (1.5× pts)</b> — ${round.scene.diffs[6].label}. <b>6 to go.</b> 👀 Flicker-compare on.`);
   } else if (name === 'market') {
     save.difficulty = 'timed';
     startRound(2);
-    [0, 5].forEach((i) => { const d = round.scene.diffs[i]; round.mark(d.x, d.y); });
+    [0, 5, 8].forEach((i) => { const d = round.scene.diffs[i]; round.mark(d.x, d.y); });
     round.elapsed = 57;
     drawMarkers(); refreshHUD();
     // staged hint quadrant (bottom-left, where the bowl stack hides) + raised lens
@@ -374,16 +509,17 @@ function stageShot(name) {
     requestAnimationFrame(() => {
       const panel = panels[1]; const r = panel.getBoundingClientRect();
       moveLens(panel, 1, { clientX: r.left + r.width * 0.47, clientY: r.top + r.height * 0.58 });
-      toast('✦ Hint spent — the pencil circles a quadrant. <b>6 to go.</b>');
+      toast('✦ Hint spent — the pencil circles a quadrant. <b>6 to go.</b> 🔍 Magnifier raised.');
     });
   } else if (name === 'win') {
-    save.difficulty = 'timed';
-    startRound(0);
+    // The surveyor's logbook over a gold win on the final plate.
+    stageSave();
+    startRound(11);
     round.scene.diffs.forEach((d) => round.mark(d.x, d.y));
-    round.elapsed = 71; round.mistakes = 1; round.penalty = 0;
-    // recompute the sheet with the staged clock
+    round.elapsed = 88; round.mistakes = 0; round.penalty = 0;
     round.state = 'won';
     drawMarkers(); finishRound(true);
+    openLogbook();
   } else showTitle();
   requestAnimationFrame(() => requestAnimationFrame(() => { window.__shotReady = true; }));
 }
